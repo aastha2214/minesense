@@ -16,7 +16,7 @@ sys.path.insert(0, str(APP))
 
 # ----------------------------------------------------------------- model and engine
 def test_onnx_predictions_are_probabilities():
-    from inference import predict
+    from minesense_inference import predict
 
     p = predict(np.linspace(0, 1, 50), np.full(50, 0.5), np.arange(50) % 6)
     assert p.shape == (50, 5)
@@ -24,7 +24,7 @@ def test_onnx_predictions_are_probabilities():
 
 
 def test_int8_model_mostly_agrees_with_fp32():
-    from inference import predict
+    from minesense_inference import predict
 
     rng = np.random.default_rng(1)
     v, h, s = rng.uniform(0, 1, 500), rng.uniform(0, 1, 500), rng.integers(0, 6, 500)
@@ -34,8 +34,8 @@ def test_int8_model_mostly_agrees_with_fp32():
 
 
 def test_minefield_sweep_scores_add_up():
-    import minefield as mf
-    from inference import flagged, meta, predict
+    import minesense_minefield as mf
+    from minesense_inference import flagged, meta, predict
 
     m = meta()
     fld = mf.make_field(8, 9, 0.2, m["simulator"]["h_levels"][2], 1.0, seed=3)
@@ -47,8 +47,8 @@ def test_minefield_sweep_scores_add_up():
 
 
 def test_upto_shows_first_cells_of_the_sweep():
-    import minefield as mf
-    from inference import meta, predict
+    import minesense_minefield as mf
+    from minesense_inference import meta, predict
 
     m = meta()
     fld = mf.make_field(5, 6, 0.2, 0.5, 1.0, seed=4)
@@ -65,7 +65,7 @@ def test_upto_shows_first_cells_of_the_sweep():
 # ----------------------------------------------------------- "Why this prediction?"
 @pytest.mark.parametrize("variant", ["FP32", "INT8 (quantised)"])
 def test_explanation_adds_up_to_the_prediction(variant):
-    from inference import explain, predict
+    from minesense_inference import explain, predict
 
     for v, h, soil in ((0.672, 0.545, 3), (0.315, 0.364, 3), (0.9, 0.0, 5), (0.25, 1.0, 1)):
         p = predict(v, h, soil, variant)[0]
@@ -77,7 +77,7 @@ def test_explanation_adds_up_to_the_prediction(variant):
 
 def test_explanation_is_fast_and_needs_no_pytorch():
     code = ("import sys, time; sys.path.insert(0, %r)\n"
-            "from inference import explain, predict\n"
+            "from minesense_inference import explain, predict\n"
             "predict(0.3, 0.5, 0)\n"
             "t = time.perf_counter(); explain(0.41, 0.27, 2, 1)\n"
             "print(time.perf_counter() - t); assert 'torch' not in sys.modules" % str(APP))
@@ -87,20 +87,20 @@ def test_explanation_is_fast_and_needs_no_pytorch():
 
 
 def test_why_sentence_names_the_biggest_input():
-    import views
+    import minesense_pages as pages
 
-    text = views.why_sentence(np.array([0.02, -0.30, 0.05]), "Anti-tank")
+    text = pages.why_sentence(np.array([0.02, -0.30, 0.05]), "Anti-tank")
     assert text.startswith("**Height** mattered most") and "lowered" in text
 
 
 # ------------------------------------------------------------------------- examples
 def test_examples_give_the_described_verdicts():
-    import views
-    from inference import flagged, predict
+    import minesense_pages as pages
+    from minesense_inference import flagged, predict
 
     def verdict(name):
-        v, level, soil, _ = views.EXAMPLES[name]
-        p = predict(v, views.H_LEVELS[level], soil)[0]
+        v, level, soil, _ = pages.EXAMPLES[name]
+        p = predict(v, pages.H_LEVELS[level], soil)[0]
         return int(p.argmax()), bool(flagged(p[None])[0])
 
     assert verdict("Clear anti-tank") == (1, False)
@@ -114,17 +114,17 @@ def test_examples_give_the_described_verdicts():
 def test_example_settings_match_the_simulator():
     """Each example voltage is the fitted noise-free reading (or, for the noisy
     case, that reading plus 2x the fitted noise) to 3 decimals."""
-    import views
-    from inference import meta
+    import minesense_pages as pages
+    from minesense_inference import meta
 
     sim = meta()["simulator"]
     fit = {(s["class"], s["soil"]): s for s in sim["series"]}
     truth = {"Clear anti-tank": 1, "Clear no mine": 0, "Uncertain case": 1,
              "Noisy case": 0, "Look-alike mines": 4}
     for name, cls in truth.items():
-        v, level, soil, _ = views.EXAMPLES[name]
+        v, level, soil, _ = pages.EXAMPLES[name]
         s = fit[(cls, soil)]
-        mean = s["a"] + s["b"] * (views.H_LEVELS[level] + sim["d0"]) ** -3
+        mean = s["a"] + s["b"] * (pages.H_LEVELS[level] + sim["d0"]) ** -3
         expected = mean + 2 * s["sd"] if name == "Noisy case" else mean
         assert abs(v - expected) < 0.001, name
 
@@ -132,7 +132,7 @@ def test_example_settings_match_the_simulator():
 # ------------------------------------------------------------- results and numbers
 def test_key_numbers_match_the_readme():
     """Every number the app shows is also in the README, which check_docs ties to results/."""
-    import results_data as rd
+    import minesense_results as rd
 
     k = rd.key_numbers()
     readme = (ROOT / "README.md").read_text()
@@ -155,7 +155,7 @@ def test_key_numbers_match_the_readme():
 
 
 def test_coverage_curves_end_at_overall_accuracy():
-    import results_data as rd
+    import minesense_results as rd
 
     c = rd.coverage_curves()
     full = c[c.coverage == 1].set_index("model")["accuracy"]
@@ -164,9 +164,9 @@ def test_coverage_curves_end_at_overall_accuracy():
 
 
 def test_noise_chart_plots_the_robustness_results():
-    import charts
+    import minesense_charts as charts
     import pandas as pd
-    import results_data as rd
+    import minesense_results as rd
 
     raw = pd.read_csv(ROOT / "results" / "tables" / "noise_robustness.csv")
     for metric in ("accuracy_mean", "mine_missed_mean"):
@@ -182,9 +182,9 @@ def test_noise_chart_plots_the_robustness_results():
 
 
 def test_why_chart_has_one_bar_per_input():
-    import charts
+    import minesense_charts as charts
     import pandas as pd
-    from inference import INPUTS
+    from minesense_inference import INPUTS
 
     df = pd.DataFrame({"feature": INPUTS, "push": [0.4, -0.1, 0.05]})
     spec = charts.why_bars(df).to_dict()
@@ -198,7 +198,7 @@ def test_why_chart_has_one_bar_per_input():
 
 
 def test_dark_palette_has_no_white():
-    import charts
+    import minesense_charts as charts
 
     dark = charts.palette(dark=True)
     assert "#ffffff" not in str(dark).lower()
@@ -209,7 +209,7 @@ def test_dark_palette_has_no_white():
 def page(name: str):
     from streamlit.testing.v1 import AppTest
 
-    script = f"import sys\nsys.path.insert(0, {str(APP)!r})\nimport views\nviews.{name}()\n"
+    script = f"import sys\nsys.path.insert(0, {str(APP)!r})\nimport minesense_pages\nminesense_pages.{name}()\n"
     return AppTest.from_string(script, default_timeout=120)
 
 
@@ -228,6 +228,21 @@ def test_entry_point_shows_home_page():
     assert not at.exception
 
 
+def test_entry_point_survives_name_clashes_and_any_working_directory(tmp_path, monkeypatch):
+    """Streamlit Cloud crashed when another module called `views` was already
+    loaded. The app modules now have unique names; simulate that server here."""
+    import types
+
+    from streamlit.testing.v1 import AppTest
+
+    for name in ("views", "charts", "inference", "minefield", "results_data"):
+        monkeypatch.setitem(sys.modules, name, types.ModuleType(name))
+    monkeypatch.chdir(tmp_path)                   # not the repo root, not app/
+    at = AppTest.from_file(str(APP / "streamlit_app.py"), default_timeout=60).run()
+    assert not at.exception
+    assert len(at.metric) == 4
+
+
 def test_single_reading_page():
     at = page("single_reading").run()
     assert not at.exception
@@ -242,14 +257,14 @@ def test_single_reading_page():
 
 
 def test_example_buttons_fill_the_inputs():
-    import views
+    import minesense_pages as pages
 
     at = page("single_reading").run()
-    for name, (v, level, soil, _) in views.EXAMPLES.items():
+    for name, (v, level, soil, _) in pages.EXAMPLES.items():
         next(b for b in at.button if b.label == name).click().run()
         assert not at.exception
         assert at.slider(key="v").value == pytest.approx(v)
-        assert at.select_slider(key="h").value == pytest.approx(views.H_LEVELS[level])
+        assert at.select_slider(key="h").value == pytest.approx(pages.H_LEVELS[level])
         assert at.selectbox(key="soil").value == soil
     assert "Uncertain - inspect manually" not in texts(at)   # look-alike case is confident
 

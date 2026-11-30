@@ -11,17 +11,19 @@ from pathlib import Path
 
 import streamlit as st
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+APP_DIR = str(Path(__file__).resolve().parent)   # works from any working directory
+if APP_DIR not in sys.path:
+    sys.path.insert(0, APP_DIR)
 st.set_page_config(page_title="MineSense", page_icon="🧭", layout="wide")
-import views  # noqa: E402
+import minesense_pages as pages  # noqa: E402
 
-views.PAGES.update(
-    home=st.Page(views.home, title="Home", icon="🏠", default=True),
-    single=st.Page(views.single_reading, title="Single reading", icon="📟"),
-    minefield=st.Page(views.minefield, title="Minefield simulation", icon="🗺️"),
-    results=st.Page(views.results, title="Results", icon="📊"),
-    about=st.Page(views.about, title="About", icon="ℹ️"))
-nav = st.navigation(list(views.PAGES.values()))
+pages.PAGES.update(
+    home=st.Page(pages.home, title="Home", icon="🏠", default=True),
+    single=st.Page(pages.single_reading, title="Single reading", icon="📟"),
+    minefield=st.Page(pages.minefield, title="Minefield simulation", icon="🗺️"),
+    results=st.Page(pages.results, title="Results", icon="📊"),
+    about=st.Page(pages.about, title="About", icon="ℹ️"))
+nav = st.navigation(list(pages.PAGES.values()))
 with st.spinner("Warming up the model…"):   # slow only on the first visit after a restart
-    views.warm_up()
+    pages.warm_up()
 nav.run()

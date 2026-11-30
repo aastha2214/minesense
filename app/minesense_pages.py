@@ -8,11 +8,13 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import charts  # noqa: E402
-import minefield as mf  # noqa: E402
-import results_data as rd  # noqa: E402
-from inference import INPUTS, MODEL_FILES, entropy, explain, flagged, meta, predict, session  # noqa: E402
+APP_DIR = str(Path(__file__).resolve().parent)   # works from any working directory
+if APP_DIR not in sys.path:
+    sys.path.insert(0, APP_DIR)
+import minesense_charts as charts  # noqa: E402
+import minesense_minefield as mf  # noqa: E402
+import minesense_results as rd  # noqa: E402
+from minesense_inference import INPUTS, MODEL_FILES, entropy, explain, flagged, meta, predict, session  # noqa: E402
 
 M = meta()
 CLASSES, SOILS = M["class_names"], M["soil_names"]

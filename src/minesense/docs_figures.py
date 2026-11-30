@@ -82,8 +82,8 @@ def architecture() -> None:
 
 def banner() -> None:
     sys.path.insert(0, str(APP))
-    import minefield as mf
-    from inference import meta, predict
+    import minesense_minefield as mf
+    from minesense_inference import meta, predict
 
     m = meta()
     fld = mf.make_field(10, 40, 0.14, m["simulator"]["h_levels"][2], 1.0, seed=11)
@@ -211,8 +211,8 @@ def demo_gif(frames_per_row: int = 1) -> None:
     from PIL import Image
 
     sys.path.insert(0, str(APP))
-    import minefield as mf
-    from inference import flagged, meta, predict
+    import minesense_minefield as mf
+    from minesense_inference import flagged, meta, predict
 
     m = meta()
     rows, cols = 10, 14
