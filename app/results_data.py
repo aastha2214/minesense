@@ -79,6 +79,15 @@ def key_numbers() -> dict:
     }
 
 
+def noise_frame(metric: str) -> pd.DataFrame:
+    """noise_robustness.csv as plotted: one row per model and noise level, the
+    chosen column as 'value', and PI-FT / SVM / other models as 'group'."""
+    nz = table("noise_robustness.csv")
+    group = nz["model"].map({PI_FT: "PI-FT (physics-informed)", SVM: "SVM"}).fillna("Other models")
+    return pd.DataFrame({"model": nz["model"], "sigma": nz["sigma"], "value": nz[metric],
+                         "group": group})
+
+
 def risk_coverage(correct: np.ndarray, score: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Accuracy among the most confident fraction, for every coverage level
     (same definition as minesense.reliability.risk_coverage)."""

@@ -163,6 +163,40 @@ def test_coverage_curves_end_at_overall_accuracy():
     assert (c.accuracy.between(0, 1)).all()
 
 
+def test_noise_chart_plots_the_robustness_results():
+    import charts
+    import pandas as pd
+    import results_data as rd
+
+    raw = pd.read_csv(ROOT / "results" / "tables" / "noise_robustness.csv")
+    for metric in ("accuracy_mean", "mine_missed_mean"):
+        df = rd.noise_frame(metric)
+        assert np.array_equal(df["value"].to_numpy(), raw[metric].to_numpy())
+        assert np.array_equal(df["sigma"].to_numpy(), raw["sigma"].to_numpy())
+    acc = rd.noise_frame("accuracy_mean").set_index(["model", "sigma"])["value"]
+    assert acc[(rd.SVM, 1.0)] == pytest.approx(0.3367)
+    assert acc[(rd.PI_FT, 1.0)] == pytest.approx(0.3225)
+    assert acc.min() >= 0.3                     # nothing is cut off by the 30% axis start
+    spec = charts.noise_lines(rd.noise_frame("accuracy_mean"), "Accuracy", 0.3).to_dict()
+    assert spec["encoding"]["y"]["scale"]["domainMin"] == 0.3
+
+
+def test_why_chart_has_one_bar_per_input():
+    import charts
+    import pandas as pd
+    from inference import INPUTS
+
+    df = pd.DataFrame({"feature": INPUTS, "push": [0.4, -0.1, 0.05]})
+    spec = charts.why_bars(df).to_dict()
+    bars = spec["layer"][0]
+    assert bars["encoding"]["y"]["field"] == "feature"
+    assert bars["encoding"]["y"]["sort"] == ["Voltage", "Height", "Soil"]
+    assert "height" not in (bars["mark"] if isinstance(bars["mark"], dict) else {})
+    assert spec["height"] == {"step": 36}       # one fixed row per input
+    rows = next(v for v in spec["datasets"].values() if len(v) == 3)
+    assert [r["feature"] for r in rows] == INPUTS
+
+
 def test_dark_palette_has_no_white():
     import charts
 

@@ -316,13 +316,10 @@ def results() -> None:
     st.dataframe(show, hide_index=True, width="stretch")
 
     st.subheader("Robustness to sensor noise")
-    nz = rd.table("noise_robustness.csv")
-    nz["group"] = nz["model"].map({rd.PI_FT: "PI-FT (physics-informed)", rd.SVM: "SVM"}).fillna(
-        "Other models")
     a, b = st.columns(2)
-    for col, metric, title in ((a, "accuracy_mean", "Accuracy"),
-                               (b, "mine_missed_mean", "Mines missed")):
-        col.altair_chart(charts.noise_lines(nz.assign(value=nz[metric]), metric, title),
+    for col, metric, title, y_min in ((a, "accuracy_mean", "Accuracy", 0.3),
+                                      (b, "mine_missed_mean", "Mines missed", 0.0)):
+        col.altair_chart(charts.noise_lines(rd.noise_frame(metric), title, y_min),
                          width="stretch")
     st.caption("Notice: as noise grows every model loses accuracy at a similar pace, but the blue "
                "PI-FT line stays below the orange SVM line for missed mines at every noise level.")

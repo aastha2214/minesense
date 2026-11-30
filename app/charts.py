@@ -36,14 +36,18 @@ def probability_bars(df: pd.DataFrame, best: str) -> alt.Chart:
         tooltip=["class", alt.Tooltip("probability:Q", format=".1%")]).properties(height=180)
 
 
-def why_bars(df: pd.DataFrame) -> alt.Chart:
-    """df: feature, push (change in probability, may be negative)."""
-    return alt.Chart(df).mark_bar(cornerRadius=3).encode(
+def why_bars(df: pd.DataFrame) -> alt.LayerChart:
+    """df: feature, push (change in probability, may be negative). One fixed-height
+    row per input, so each bar always sits on its own label; zero line for reference."""
+    bars = alt.Chart(df).mark_bar(cornerRadius=3).encode(
         x=alt.X("push:Q", title="Change in probability vs. a typical reading",
                 axis=alt.Axis(format="+%")),
-        y=alt.Y("feature:N", sort=list(df["feature"]), title=None),
+        y=alt.Y("feature:N", sort=list(df["feature"]), title=None,
+                scale=alt.Scale(paddingInner=0.3)),
         color=alt.condition(alt.datum.push >= 0, alt.value(BLUE), alt.value(ORANGE)),
-        tooltip=["feature", alt.Tooltip("push:Q", format="+.1%")]).properties(height=150)
+        tooltip=["feature", alt.Tooltip("push:Q", format="+.1%")])
+    zero = alt.Chart(pd.DataFrame({"push": [0.0]})).mark_rule(color=GREY).encode(x="push:Q")
+    return (bars + zero).properties(height=alt.Step(36))
 
 
 def field_map(df: pd.DataFrame, rows: int) -> alt.LayerChart:
@@ -78,11 +82,13 @@ def soil_map(df: pd.DataFrame, rows: int, soils: list) -> alt.Chart:
         tooltip=["soil"]).properties(height=min(460, 26 * rows))
 
 
-def noise_lines(df: pd.DataFrame, metric: str, title: str) -> alt.Chart:
-    """df: model, sigma, value, group ('PI-FT', 'SVM' or 'Other models')."""
+def noise_lines(df: pd.DataFrame, title: str, y_min: float = 0.0) -> alt.Chart:
+    """df: model, sigma, value, group ('PI-FT', 'SVM' or 'Other models').
+    The y-axis starts at y_min so that small differences are visible."""
     return alt.Chart(df).mark_line(point=True).encode(
         x=alt.X("sigma:Q", title="Added noise (× each input's spread)"),
-        y=alt.Y("value:Q", title=title, axis=alt.Axis(format="%")),
+        y=alt.Y("value:Q", title=title, axis=alt.Axis(format="%"),
+                scale=alt.Scale(domainMin=y_min, zero=False)),
         detail="model:N",
         color=alt.Color("group:N", title=None, scale=alt.Scale(
             domain=["PI-FT (physics-informed)", "SVM", "Other models"],
