@@ -81,3 +81,17 @@ def score(fld: Field, flag_fn) -> dict:
             "false_alarms": int((alarm & ~mine).sum()),
             "flagged": int(flag.sum()),
             "type_correct": int((p.argmax(1) == fld.truth[s])[mine].sum())}
+
+
+def upto(fld: Field, n: int) -> Field:
+    """A copy of a scanned field showing only the first n cells of the sweep path,
+    used to animate (and replay) a sweep that has already been computed."""
+    rows, cols = fld.truth.shape
+    shown = np.zeros_like(fld.scanned)
+    for rc in sweep_path(rows, cols)[:n]:
+        shown[rc] = True
+    shown &= fld.scanned
+    out = Field(fld.soil, fld.truth, fld.height, fld.noise, fld.seed)
+    out.scanned = shown
+    out.probs = np.where(shown[..., None], fld.probs, np.nan)
+    return out
