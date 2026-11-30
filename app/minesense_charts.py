@@ -78,7 +78,7 @@ def soil_map(df: pd.DataFrame, rows: int, soils: list) -> alt.Chart:
         x=alt.X("col:O", axis=None), y=alt.Y("row:O", axis=None),
         color=alt.Color("soil:N", title="Soil", scale=alt.Scale(
             domain=soils, range=SOIL_COLORS),
-            legend=alt.Legend(orient="bottom", columns=3, labelLimit=0, symbolType="square")),
+            legend=alt.Legend(orient="bottom", columns=2, labelLimit=0, symbolType="square")),
         tooltip=["soil"]).properties(height=min(460, 26 * rows))
 
 

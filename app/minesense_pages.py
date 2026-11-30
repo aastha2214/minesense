@@ -60,9 +60,9 @@ def home() -> None:
     a.metric("Accuracy, 5 classes", k["pi_acc"], f"SVM baseline: {k['svm_acc']}", **off,
              help=f"Mean over 25 nested-CV test folds; the gap to the SVM is not significant "
                   f"(p {k['acc_p']}).")
-    b.metric("Accuracy on confident half", k["sel_pi"], f"SVM baseline: {k['sel_svm']}", **off,
+    b.metric("Confident accuracy", k["sel_pi"], f"SVM baseline: {k['sel_svm']}", **off,
              help="When the 50% least certain readings go to manual inspection.")
-    c.metric("Mines missed under noise", k["noise_pi_miss"], f"SVM baseline: {k['noise_svm_miss']}",
+    c.metric("Missed mines, noisy", k["noise_pi_miss"], f"SVM baseline: {k['noise_svm_miss']}",
              **off, help="With added noise of 0.5× each input's spread.")
     d.metric("Edge model (INT8)", f"{k['int8_kb']} KB", f"{k['int8_us']} µs per reading", **off,
              help="Timed on one CPU thread of a laptop, not an embedded board.")
